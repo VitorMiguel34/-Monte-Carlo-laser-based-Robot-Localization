@@ -4,10 +4,6 @@ import math
 import random
 import numpy as np
 import time
-import matplotlib
-matplotlib.use('Agg') 
-import matplotlib.pyplot as plt
-import os
 
 # ==========================================
 # PARÂMETROS GERAIS
@@ -18,9 +14,6 @@ LASER_BEAMS = 5
 LINEAR_VEL = 0.2
 ANGULAR_VEL = 0.2
 SENSOR_NOISE = 0.1
-
-# Controle de fluxo: Mude para True para rodar os gráficos, ou False para a simulação normal
-RUN_SENSITIVITY_ANALYSIS = True
 
 # ==========================================
 # INICIALIZAÇÃO
@@ -166,136 +159,36 @@ def estimate_pose(particles):
     return est_x, est_y, est_angle
 
 # ==========================================
-# MÓDULO DE EXPERIMENTOS E ANÁLISE
-# ==========================================
-def run_experiment(num_particles, sensor_noise, max_iterations=100):
-    """Roda o filtro de partículas por N iterações e coleta os erros de odometria."""
-    particles = init_particles(num_particles)
-    history_error = []
-    last_time = time.time()
-    
-    HAL.setV(LINEAR_VEL)
-    HAL.setW(ANGULAR_VEL)
-    
-    for iteration in range(max_iterations):
-        current_time = time.time()
-        dt = min(current_time - last_time, 0.1)
-        last_time = current_time
-        
-        laser_data = HAL.getLaserData()
-        laser_values = laser_data.values
-        
-        particles = motion_update(particles, LINEAR_VEL, ANGULAR_VEL, dt)
-        
-        if iteration % 5 == 0:
-            particles = observation_update(particles, laser_values, sensor_noise)
-            particles = resample(particles)
-            
-        est_x, est_y, est_angle = estimate_pose(particles)
-        
-        # Tenta obter a posição real do robô no simulador para calcular o erro
-        try:
-            pose3d = HAL.getPose3d()
-            real_x, real_y = pose3d.x, pose3d.y
-            error = math.sqrt((est_x - real_x)**2 + (est_y - real_y)**2)
-            history_error.append(error)
-        except Exception as e:
-            # Fallback se a API não suportar getPose3d diretamente
-            if iteration == 0:
-                print("Aviso: Ground Truth falhou, assumindo erro relativo.", e)
-            history_error.append(0.0)
-            
-        # Opcional: Descomente abaixo para ver na GUI durante os testes (deixa mais lento)
-        # WebGUI.showParticles(particles[:, :3].tolist())
-        
-        # Simula o tempo passando para não travar a CPU
-        time.sleep(0.05)
-        
-    return history_error
-
-def plot_convergence(results_dict, title, param_name):
-    """Plota o gráfico de convergência comparativo e salva como imagem no diretório do script."""
-    plt.figure(figsize=(10, 6))
-    for param_value, errors in results_dict.items():
-        iterations = range(len(errors))
-        plt.plot(iterations, errors, label=f'{param_name}: {param_value}')
-        
-    plt.title(title)
-    plt.xlabel('Iterações do Filtro')
-    plt.ylabel('Erro de Posição (metros)')
-    plt.legend()
-    plt.grid(True)
-    
-    # 1. Obtém o diretório absoluto onde este arquivo (academy.py) está localizado
-    current_dir = os.path.dirname(os.path.abspath(__file__))
-    
-    # 2. Define o nome do arquivo
-    filename = f"{param_name}_convergencia.svg" 
-    
-    # 3. Junta o diretório do script com o nome do arquivo para criar o caminho completo
-    full_path = os.path.join(current_dir, filename)
-    
-    # 4. Salva usando o caminho completo
-    plt.savefig(full_path)
-    print(f"Gráfico salvo com sucesso em: {full_path}")
-    plt.close()
-
-# ==========================================
 # LOOP PRINCIPAL
 # ==========================================
-if RUN_SENSITIVITY_ANALYSIS:
-    print("Iniciando bateria de testes para análise de sensibilidade...")
-    
-    # 1. Teste de Partículas
-    test_particles = [50, 150, 500]
-    results_particles = {}
-    for n in test_particles:
-        print(f"Rodando com {n} partículas...")
-        results_particles[n] = run_experiment(num_particles=n, sensor_noise=0.1, max_iterations=60)
-    plot_convergence(results_particles, "Sensibilidade: Número de Partículas vs Erro", "Partículas")
-    
-    # 2. Teste de Ruído
-    test_noise = [0.01, 0.1, 1.0]
-    results_noise = {}
-    for noise in test_noise:
-        print(f"Rodando com ruído de {noise}...")
-        results_noise[noise] = run_experiment(num_particles=150, sensor_noise=noise, max_iterations=60)
-    plot_convergence(results_noise, "Sensibilidade: Ruído do Sensor vs Erro", "Ruído")
-    
-    print("Testes finalizados.")
-    HAL.setV(0)
-    HAL.setW(0)
-    
-else:
-    # Execução normal contínua para demonstração visual
-    print("Iniciando Monte Carlo Localization (Loop Infinito)...")
-    particles = init_particles(NUM_PARTICLES)
-    iteration = 0
-    last_time = time.time()
+print("Iniciando Monte Carlo Localization (Loop Infinito)...")
+particles = init_particles(NUM_PARTICLES)
+iteration = 0
+last_time = time.time()
 
-    while True:
-        try:
-            current_time = time.time()
-            dt = min(current_time - last_time, 0.1) # CORREÇÃO: Previne saltos de dt
-            last_time = current_time
+while True:
+    try:
+        current_time = time.time()
+        dt = min(current_time - last_time, 0.1) # CORREÇÃO: Previne saltos de dt
+        last_time = current_time
 
-            laser_data = HAL.getLaserData()
-            laser_values = laser_data.values # CORREÇÃO: Usa o array todo dinamicamente
+        laser_data = HAL.getLaserData()
+        laser_values = laser_data.values # CORREÇÃO: Usa o array todo dinamicamente
 
-            particles = motion_update(particles, LINEAR_VEL, ANGULAR_VEL, dt)
+        particles = motion_update(particles, LINEAR_VEL, ANGULAR_VEL, dt)
 
-            if iteration % 5 == 0:
-                particles = observation_update(particles, laser_values, SENSOR_NOISE)
-                particles = resample(particles)
+        if iteration % 5 == 0:
+            particles = observation_update(particles, laser_values, SENSOR_NOISE)
+            particles = resample(particles)
 
-            est_x, est_y, est_angle = estimate_pose(particles)
-            
-            WebGUI.showParticles(particles[:, :3].tolist())
+        est_x, est_y, est_angle = estimate_pose(particles)
+        
+        WebGUI.showParticles(particles[:, :3].tolist())
 
-            HAL.setV(LINEAR_VEL)
-            HAL.setW(ANGULAR_VEL)
-            iteration += 1
+        HAL.setV(LINEAR_VEL)
+        HAL.setW(ANGULAR_VEL)
+        iteration += 1
 
-        except Exception as e:
-            print("Erro no Loop Principal:", e)
-            time.sleep(1)
+    except Exception as e:
+        print("Erro no Loop Principal:", e)
+        time.sleep(1)
