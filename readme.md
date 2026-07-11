@@ -90,7 +90,3 @@ O `nav2_amcl` (Adaptive Monte Carlo Localization, parte do Navigation2 do ROS 2)
 
 ### 3.1. Síntese
 O código analisado é uma **implementação didática e funcional dos princípios fundamentais do MCL** — inicialização, predição, correção por verossimilhança, reamostragem sistemática e reinjeção de partículas para robustez —, adequada para fins de aprendizado e experimentação em ambiente simulado (JdeRobot). O `nav2_amcl`, por outro lado, é uma implementação de produção que amplia esses mesmos princípios com: (i) modelos de movimento e sensor mais formais e configuráveis, (ii) amostragem adaptativa de partículas (KLD-sampling) para eficiência computacional, (iii) reamostragem adaptativa e criteriosa em vez de injeção fixa, e (iv) integração profunda com o ecossistema ROS 2 (tf, covariância de pose, etc.). Em termos de acurácia teórica em condições ideais, ambos convergem para o mesmo tipo de solução (uma vez que compartilham a mesma base algorítmica de filtro de partículas); a diferença está principalmente em **eficiência computacional, robustez a condições adversas e maturidade de engenharia**.
-
----
-
-*Observação: os valores numéricos de erro apresentados nas seções 2.1 e 2.2 descrevem o comportamento teórico/típico esperado do algoritmo com base na análise do código-fonte. Para obter os gráficos reais (`Partículas_convergencia.svg` e `Ruído_convergencia.svg`), é necessário executar o script `academy.py` dentro do ambiente de simulação HAL/WebGUI, já que ele depende de leituras de laser e pose real geradas pelo simulador em tempo de execução.*
